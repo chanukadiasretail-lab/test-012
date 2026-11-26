@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamTube — Responsive Video Landing Page</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            ytDark: '#0f0f0f',
+            ytDarkCard: '#181818',
+            ytDarkHover: '#272727',
+            ytRed: '#ff0000',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar and aspect-ratio utilities */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    /* Toast notification animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-ytDark dark:text-gray-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-ytDark/95 backdrop-blur border-b border-gray-200 dark:border-zinc-800 px-4 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <!-- Left: Brand Logo -->
+      <a href="#top" onclick="resetFilter(event)" class="flex items-center gap-2 shrink-0 group">
+        <div class="w-9 h-6 bg-ytRed rounded-lg flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-4 h-4 text-white fill-current ml-0.5" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </div>
+        <span class="text-lg sm:text-xl font-bold tracking-tight">Stream<span class="text-ytRed">Tube</span></span>
+      </a>
+
+      <!-- Center: Search Filter Bar -->
+      <div class="flex-1 max-w-xl">
+        <div class="relative flex items-center">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search videos, channels, or topics..."
+            class="w-full bg-gray-100 dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-500 rounded-full py-2 pl-4 pr-11 text-sm outline-none transition-colors"
+          />
+          <button
+            id="clearSearchBtn"
+            title="Clear search"
+            class="hidden absolute right-10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+          <span class="absolute right-3.5 text-gray-400 pointer-events-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Theme Toggle & Autoplay -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="autoplayToggle"
+          title="Toggle Autoplay Next Video"
+          class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+        >
+          <span id="autoplayDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Autoplay: <strong id="autoplayLabel">ON</strong></span>
+        </button>
+
+        <button
+          id="themeToggle"
+          aria-label="Toggle Dark or Light Mode"
+          class="p-2.5 rounded-full bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+        >
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-5 h-5 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-5 h-5 text-gray-700 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="top" class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
+
+    <!-- TOP SECTION: Desktop 2-Column (~70% Left Main Player / ~30% Right 4 Videos) | Mobile Stacked Single Column -->
+    <section class="flex flex-col lg:flex-row gap-6">
+
+      <!-- Left Column (~70% on Desktop): Main HTML5 Video Player & Metadata -->
+      <div class="w-full lg:w-[70%] flex flex-col">
+        <!-- Responsive 16:9 HTML5 Video Wrapper -->
+        <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-xl ring-1 ring-black/10 dark:ring-white/10">
+          <video
+            id="mainVideoPlayer"
+            class="w-full h-full object-contain bg-black"
+            controls
+            playsinline
+            preload="metadata"
+            poster="https://placehold.co/1280x720/111827/ffffff?text=Loading+Video..."
+          >
+            Your browser does not support the HTML5 video tag.
+          </video>
+        </div>
+
+        <!-- Active Video Title -->
+        <h1 id="mainVideoTitle" class="mt-4 text-lg sm:text-xl md:text-2xl font-bold leading-snug">
+          Big Buck Bunny — Open Movie 4K Remaster
+        </h1>
+
+        <!-- Channel Info & Action Buttons Bar -->
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200 dark:border-zinc-800">
+          <!-- Channel Avatar, Name, Subscribers & Subscribe Button -->
+          <div class="flex items-center justify-between sm:justify-start gap-3">
+            <div class="flex items-center gap-3">
+              <div id="channelAvatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                BF
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 id="mainChannelName" class="font-semibold text-sm sm:text-base">Blender Foundation</h2>
+                  <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <p id="mainChannelSubs" class="text-xs text-gray-500 dark:text-gray-400">2.48M subscribers</p>
+              </div>
+            </div>
+
+            <button
+              id="subscribeBtn"
+              class="ml-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-900 text-white dark:bg-white dark:text-gray-900 hover:opacity-90 transition-all cursor-pointer"
+            >
+              Subscribe
+            </button>
+          </div>
+
+          <!-- Action Pills: Like, Dislike, Share, Copy Link -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <div class="inline-flex items-center bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+              <button
+                id="likeBtn"
+                class="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+              >
+                <svg id="likeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/>
+                </svg>
+                <span id="likeCount">142K</span>
+              </button>
+              <div class="w-px h-5 bg-gray-300 dark:bg-zinc-700"></div>
+              <button
+                id="dislikeBtn"
+                aria-label="Dislike video"
+                class="px-3 py-2 text-sm hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+              >
+                <svg id="dislikeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"/>
+                </svg>
+              </button>
+            </div>
+
+            <button
+              id="shareBtn"
+              class="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Video Description Box -->
+        <div class="mt-4 bg-gray-100 dark:bg-ytDarkCard hover:bg-gray-200/70 dark:hover:bg-ytDarkHover/80 rounded-2xl p-3.5 sm:p-4 transition-colors">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200">
+            <span id="mainVideoViews">4,892,110 views</span>
+            <span>•</span>
+            <span id="mainVideoDate">Premiered Oct 14, 2025</span>
+            <span id="mainVideoCategory" class="px-2 py-0.5 rounded-full text-xs bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              #Animation
+            </span>
+          </div>
+          <p id="mainVideoDescription" class="mt-2 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+            Big Buck Bunny tells the story of a giant rabbit with a heart bigger than himself. When one sunny day three rodents rudely harass him, something snaps... and the rabbit ain't no bunny anymore!
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Column (~30% on Desktop): 4 "Up Next" / Sidebar Videos -->
+      <aside class="w-full lg:w-[30%] flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold tracking-tight">Up Next</h2>
+          <span class="text-xs font-medium text-gray-500 dark:text-gray-400">4 Featured Videos</span>
+        </div>
+
+        <!-- Container for the 4 Right-Side Videos (Stacks vertically on both desktop & mobile) -->
+        <div id="sidebarVideosContainer" class="flex flex-col gap-3">
+          <!-- Populated dynamically via JavaScript with real HTML5 video previews -->
+        </div>
+      </aside>
+    </section>
+
+    <!-- Divider -->
+    <hr class="my-8 border-gray-200 dark:border-zinc-800" />
+
+    <!-- BOTTOM SECTION: 10 Additional Separated HTML5 Videos Grid -->
+    <section aria-labelledby="recommendedHeading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 id="recommendedHeading" class="text-lg sm:text-xl font-bold tracking-tight">
+            Recommended Videos
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            Click any video below to load and play it in the main theater player
+          </p>
+        </div>
+        <span id="videoCountBadge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-gray-300">
+          Showing 10 More Videos
+        </span>
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden py-12 text-center bg-gray-100 dark:bg-ytDarkCard rounded-2xl">
+        <p class="text-base font-semibold">No matching videos found</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Try searching for another keyword or reset your search filter.</p>
+        <button onclick="resetFilter()" class="mt-4 px-4 py-2 rounded-full text-sm font-medium bg-ytRed text-white hover:opacity-90">
+          Show All Videos
+        </button>
+      </div>
+
+      <!-- Responsive Grid for 10 Videos: 1 col on mobile (downward list), 2 cols on sm, 3 cols on md, 5 cols on xl -->
+      <div id="bottomGridContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+        <!-- Populated dynamically via JavaScript with 10 separated HTML5 <video> elements -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * Master Video Catalog (14 distinct, reliable Google Cloud Storage HTML5 MP4 sample streams)
+     * - Items 0..3 appear in the Right Sidebar ("Up Next" - 4 videos)
+     * - Items 4..13 appear in the Bottom Grid ("Recommended Videos" - 10 videos)
+     * - Initial main video loads item 0 (or any clicked video from the 14 items)
+     */
+    const videoCatalog = [
+      // --- 4 SIDEBAR VIDEOS ---
+      {
+        id: "vid-1",
+        section: "sidebar",
+        title: "Big Buck Bunny — Open Movie 4K Remaster",
+        channel: "Blender Foundation",
+        avatarText: "BF",
+        avatarGradient: "from-red-600 to-amber-500",
+        subscribers: "2.48M subscribers",
+        views: "4,892,110 views",
+        date: "Oct 14, 2025",
+        duration: "09:56",
+        likes: "142K",
+        category: "#Animation",
+        src: "Vid 1.mp4",
+        poster: "lion.jpg",
+        description: "Big Buck Bunny tells the story of a giant rabbit with a heart bigger than himself. When one sunny day three rodents rudely harass him, something snaps... and the rabbit ain't no bunny anymore!"
+      },
+      {
+        id: "vid-2",
+        section: "sidebar",
+        title: "Elephants Dream — First Open Sci-Fi Short Film",
+        channel: "Orange Open Movie",
+        avatarText: "OO",
+        avatarGradient: "from-indigo-600 to-purple-500",
+        subscribers: "940K subscribers",
+        views: "1,740,320 views",
+        date: "Nov 02, 2025",
+        duration: "10:53",
+        likes: "68K",
+        category: "#SciFi",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+        poster: "https://placehold.co/640x360/312e81/e0e7ff?text=Elephants+Dream",
+        description: "The story of two strange characters exploring a capricious and seemingly infinite machine. The elder, Proog, acts as a tour-guide and protector, happily showing off the sights and dangers of the machine to his initially curious but increasingly skeptical protege Emo."
+      },
+      {
+        id: "vid-3",
+        section: "sidebar",
+        title: "Sintel — Fantasy Dragon Adventure Short Film",
+        channel: "Blender Studio",
+        avatarText: "BS",
+        avatarGradient: "from-rose-600 to-orange-500",
+        subscribers: "3.12M subscribers",
+        views: "8,315,900 views",
+        date: "Dec 19, 2025",
+        duration: "14:48",
+        likes: "310K",
+        category: "#Fantasy",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+        poster: "https://placehold.co/640x360/4c0519/ffe4e6?text=Sintel+Movie",
+        description: "A lonely young woman, Sintel, helps and befriends a dragon, whom she calls Scales. But when he is kidnapped by an adult dragon, Sintel decides to embark on a dangerous quest to find her lost friend."
+      },
+      {
+        id: "vid-4",
+        section: "sidebar",
+        title: "Tears of Steel — Live Action & VFX Sci-Fi",
+        channel: "Mango VFX Lab",
+        avatarText: "MV",
+        avatarGradient: "from-cyan-600 to-blue-600",
+        subscribers: "1.65M subscribers",
+        views: "3,412,008 views",
+        date: "Jan 11, 2026",
+        duration: "12:14",
+        likes: "119K",
+        category: "#VFX",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+        poster: "https://placehold.co/640x360/0f172a/38bdf8?text=Tears+of+Steel",
+        description: "In a dystopian future Amsterdam, a group of warriors and scientists gather at the Oude Kerk to stage a crucial event from the past in a desperate attempt to rescue the world from destructive robots."
+      },
+
+      // --- 10 BOTTOM GRID VIDEOS ---
+      {
+        id: "vid-5",
+        section: "grid",
+        title: "For Bigger Blazes — Cinematic Fire & HDR Showcase",
+        channel: "Google Chromecast",
+        avatarText: "GC",
+        avatarGradient: "from-orange-500 to-red-600",
+        subscribers: "5.20M subscribers",
+        views: "920,450 views",
+        date: "Feb 03, 2026",
+        duration: "00:15",
+        likes: "24K",
+        category: "#4KShowcase",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        poster: "https://placehold.co/640x360/7c2d12/ffedd5?text=For+Bigger+Blazes",
+        description: "HBO GO now works with Chromecast -- the easiest way to enjoy online video on your TV. For when you want to settle into your Iron Throne to watch the latest episodes."
+      },
+      {
+        id: "vid-6",
+        section: "grid",
+        title: "For Bigger Escapes — Adventure Travel Teaser",
+        channel: "UltraHD Travel",
+        avatarText: "UT",
+        avatarGradient: "from-emerald-600 to-teal-500",
+        subscribers: "810K subscribers",
+        views: "645,120 views",
+        date: "Feb 18, 2026",
+        duration: "00:15",
+        likes: "19K",
+        category: "#Travel",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        poster: "https://placehold.co/640x360/064e3b/d1fae5?text=For+Bigger+Escapes",
+        description: "Introducing Chromecast. The easiest way to enjoy online video and music on your TV—for when Batman's escapes aren't quite big enough."
+      },
+      {
+        id: "vid-7",
+        section: "grid",
+        title: "For Bigger Fun — Family Entertainment Highlights",
+        channel: "StreamKids TV",
+        avatarText: "SK",
+        avatarGradient: "from-yellow-500 to-orange-500",
+        subscribers: "4.10M subscribers",
+        views: "2,130,890 views",
+        date: "Mar 05, 2026",
+        duration: "01:00",
+        likes: "85K",
+        category: "#Entertainment",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        poster: "https://placehold.co/640x360/713f12/fef9c3?text=For+Bigger+Fun",
+        description: "Introducing Chromecast. The easiest way to enjoy online video and music on your TV. For the times that call for bigger joyrides and bigger fun."
+      },
+      {
+        id: "vid-8",
+        section: "grid",
+        title: "For Bigger Joyrides — High Speed Road Trip",
+        channel: "AutoMotion HD",
+        avatarText: "AM",
+        avatarGradient: "from-blue-600 to-indigo-600",
+        subscribers: "1.12M subscribers",
+        views: "532,400 views",
+        date: "Mar 22, 2026",
+        duration: "00:15",
+        likes: "15K",
+        category: "#Automotive",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+        poster: "https://placehold.co/640x360/1e3a8a/dbeafe?text=For+Bigger+Joyrides",
+        description: "Enjoy high-energy action and crisp streaming playback on any screen size from desktop monitors to mobile phones."
+      },
+      {
+        id: "vid-9",
+        section: "grid",
+        title: "For Bigger Meltdowns — Dramatic Cinema Clip",
+        channel: "CinemaScope",
+        avatarText: "CS",
+        avatarGradient: "from-purple-600 to-pink-600",
+        subscribers: "2.05M subscribers",
+        views: "1,190,300 views",
+        date: "Apr 09, 2026",
+        duration: "00:15",
+        likes: "41K",
+        category: "#Cinema",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+        poster: "https://placehold.co/640x360/581c87/f3e8ff?text=For+Bigger+Meltdowns",
+        description: "When the stakes get high and tension peaks, experience crystal-clear audio and smooth HTML5 video playback."
+      },
+      {
+        id: "vid-10",
+        section: "grid",
+        title: "Subaru Outback — Street & Dirt Off-Road Test",
+        channel: "Garage419",
+        avatarText: "G4",
+        avatarGradient: "from-sky-600 to-cyan-500",
+        subscribers: "780K subscribers",
+        views: "894,210 views",
+        date: "May 14, 2026",
+        duration: "09:54",
+        likes: "29K",
+        category: "#Cars",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",
+        poster: "https://placehold.co/640x360/0c4a6e/e0f2fe?text=Subaru+Outback+Test",
+        description: "Smoking Tire takes the all-new Subaru Outback to the highest point we can find in hopes our customer-appreciation Balloon Launch will get some free T-shirts into the hands of our viewers."
+      },
+      {
+        id: "vid-11",
+        section: "grid",
+        title: "We Are Going On Bullrun — Rally Documentary",
+        channel: "Motorsport Daily",
+        avatarText: "MD",
+        avatarGradient: "from-red-700 to-rose-500",
+        subscribers: "1.45M subscribers",
+        views: "1,610,775 views",
+        date: "Jun 27, 2026",
+        duration: "00:47",
+        likes: "53K",
+        category: "#Motorsport",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+        poster: "https://placehold.co/640x360/881337/ffe4e6?text=Bullrun+Rally",
+        description: "The Smoking Tire is going on the 2010 Bullrun Live Rally in a 2011 Shelby GT500, and posting a video from the road every single day!"
+      },
+      {
+        id: "vid-12",
+        section: "grid",
+        title: "Volkswagen GTI Review — Hot Hatch Track Test",
+        channel: "TrackDay Pros",
+        avatarText: "TP",
+        avatarGradient: "from-zinc-700 to-slate-500",
+        subscribers: "965K subscribers",
+        views: "742,890 views",
+        date: "Aug 01, 2026",
+        duration: "09:53",
+        likes: "31K",
+        category: "#Reviews",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4",
+        poster: "https://placehold.co/640x360/27272a/f4f4f5?text=VW+GTI+Review",
+        description: "The Smoking Tire heads out to Adams Motorsports Park in Riverside, CA to test the most requested car of 2010, the Volkswagen GTI."
+      },
+      {
+        id: "vid-13",
+        section: "grid",
+        title: "What Car Can You Get For A Grand? — Challenge",
+        channel: "Budget Boosters",
+        avatarText: "BB",
+        avatarGradient: "from-amber-600 to-yellow-500",
+        subscribers: "1.89M subscribers",
+        views: "3,012,440 views",
+        date: "Sep 16, 2026",
+        duration: "09:27",
+        likes: "97K",
+        category: "#Challenge",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4",
+        poster: "https://placehold.co/640x360/78350f/fef3c7?text=Car+For+A+Grand",
+        description: "The Smoking Tire meets up with Chris and Jorge from CarsForAGrand.com to see just how far $1,000 can go when looking for a car."
+      },
+      {
+        id: "vid-14",
+        section: "grid",
+        title: "Big Buck Bunny — Director's Cut & Sound Design",
+        channel: "Open Cinema Archive",
+        avatarText: "OC",
+        avatarGradient: "from-fuchsia-600 to-purple-600",
+        subscribers: "620K subscribers",
+        views: "489,105 views",
+        date: "Nov 10, 2026",
+        duration: "09:56",
+        likes: "18K",
+        category: "#BehindTheScenes",
+        src: "Vid 1.mp4",
+        poster: "https://placehold.co/640x360/4a044e/fae8ff?text=Directors+Cut",
+        description: "A closer look at the character rigging, lush forest environments, and surround sound design created by the Blender Institute team."
+      }
+    ];
+
+    // Application State
+    let currentVideoId = videoCatalog[0].id;
+    let isSubscribed = false;
+    let isLiked = false;
+    let isDisliked = false;
+    let autoplayEnabled = true;
+
+    // DOM Elements
+    const mainPlayer = document.getElementById("mainVideoPlayer");
+    const mainTitle = document.getElementById("mainVideoTitle");
+    const mainChannelName = document.getElementById("mainChannelName");
+    const mainChannelSubs = document.getElementById("mainChannelSubs");
+    const channelAvatar = document.getElementById("channelAvatar");
+    const mainViews = document.getElementById("mainVideoViews");
+    const mainDate = document.getElementById("mainVideoDate");
+    const mainCategory = document.getElementById("mainVideoCategory");
+    const mainDescription = document.getElementById("mainVideoDescription");
+    const likeCountEl = document.getElementById("likeCount");
+
+    const sidebarContainer = document.getElementById("sidebarVideosContainer");
+    const bottomGridContainer = document.getElementById("bottomGridContainer");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const emptyState = document.getElementById("emptyState");
+    const videoCountBadge = document.getElementById("videoCountBadge");
+
+    /**
+     * Show non-intrusive toast message
+     */
+    function showToast(message) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast-enter bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-zinc-700 dark:border-zinc-200";
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    /**
+     * Load a selected video object into the main HTML5 video player
+     */
+    function loadVideo(videoObj, shouldAutoPlay = true, shouldScroll = true) {
+      if (!videoObj) return;
+      currentVideoId = videoObj.id;
+
+      // Update main HTML5 <video> source & poster
+      mainPlayer.pause();
+      mainPlayer.poster = videoObj.poster;
+      mainPlayer.src = videoObj.src;
+      mainPlayer.load();
+
+      if (shouldAutoPlay) {
+        const playPromise = mainPlayer.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            // Browser autoplay policy prevented unmuted autoplay; user can click play
+          });
+        }
+      }
+
+      // Update Metadata UI
+      mainTitle.textContent = videoObj.title;
+      mainChannelName.textContent = videoObj.channel;
+      mainChannelSubs.textContent = videoObj.subscribers;
+      channelAvatar.textContent = videoObj.avatarText;
+      channelAvatar.className = `w-10 h-10 rounded-full bg-gradient-to-tr ${videoObj.avatarGradient} flex items-center justify-center text-white font-bold text-sm shrink-0`;
+      mainViews.textContent = videoObj.views;
+      mainDate.textContent = `Published ${videoObj.date}`;
+      mainCategory.textContent = videoObj.category;
+      mainDescription.textContent = videoObj.description;
+      likeCountEl.textContent = videoObj.likes;
+
+      // Reset Like/Dislike buttons for newly loaded video
+      isLiked = false;
+      isDisliked = false;
+      updateLikeDislikeUI();
+
+      // Re-render cards to highlight active "Now Playing" badge
+      renderVideoLists(searchInput.value.trim().toLowerCase());
+
+      // Smooth scroll back to top player (especially helpful on mobile)
+      if (shouldScroll) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    /**
+     * Create a Sidebar Video Card (Right side on desktop, stacked downward on mobile)
+     * Uses a real HTML5 <video> element for thumbnail & hover preview
+     */
+    function createSidebarCard(video) {
+      const isPlaying = video.id === currentVideoId;
+      const card = document.createElement("article");
+      card.className = `group flex flex-row gap-3 p-2 rounded-xl cursor-pointer transition-all ${
+        isPlaying
+          ? "bg-blue-500/10 ring-1 ring-blue-500/40"
+          : "hover:bg-gray-100 dark:hover:bg-ytDarkHover"
+      }`;
+
+      card.innerHTML = `
+        <div class="relative w-40 sm:w-44 aspect-video bg-black rounded-lg overflow-hidden shrink-0">
+          <video
+            class="w-full h-full object-cover pointer-events-none"
+            src="${video.src}"
+            poster="${video.poster}"
+            muted
+            loop
+            playsinline
+            preload="metadata"
+          ></video>
+          <span class="absolute bottom-1.5 right-1.5 bg-black/85 text-white text-[11px] font-semibold px-1.5 py-0.5 rounded">
+            ${isPlaying ? "PLAYING" : video.duration}
+          </span>
+        </div>
+        <div class="flex flex-col justify-between py-0.5 min-w-0 flex-1">
+          <div>
+            <h3 class="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              ${video.title}
+            </h3>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">${video.channel}</p>
+          </div>
+          <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+            ${video.views} • ${video.date}
+          </p>
+        </div>
+      `;
+
+      // Hover preview playback on desktop
+      const previewVideo = card.querySelector("video");
+      card.addEventListener("mouseenter", () => {
+        previewVideo.play().catch(() => {});
+      });
+      card.addEventListener("mouseleave", () => {
+        previewVideo.pause();
+        previewVideo.currentTime = 0;
+      });
+
+      // Click / Tap to play in main player
+      card.addEventListener("click", () => {
+        loadVideo(video, true, true);
+        showToast(`Now playing: ${video.title}`);
+      });
+
+      return card;
+    }
+
+    /**
+     * Create a Bottom Grid Video Card (10 separated HTML5 videos below main section)
+     * Stacks in a clean downward list on mobile (1 col) and expands to multi-column grid on larger screens
+     */
+    function createGridCard(video) {
+      const isPlaying = video.id === currentVideoId;
+      const card = document.createElement("article");
+      card.className = `group flex flex-col rounded-2xl overflow-hidden cursor-pointer transition-all p-2 ${
+        isPlaying
+          ? "bg-blue-500/10 ring-1 ring-blue-500/40"
+          : "hover:bg-gray-100 dark:hover:bg-ytDarkCard"
+      }`;
+
+      card.innerHTML = `
+        <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden shadow-sm">
+          <video
+            class="w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-300"
+            src="${video.src}"
+            poster="${video.poster}"
+            muted
+            loop
+            playsinline
+            preload="metadata"
+          ></video>
+          <span class="absolute bottom-2 right-2 bg-black/85 text-white text-xs font-semibold px-1.5 py-0.5 rounded">
+            ${isPlaying ? "NOW PLAYING" : video.duration}
+          </span>
+        </div>
+
+        <div class="mt-3 flex items-start gap-2.5 px-0.5">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr ${video.avatarGradient} flex items-center justify-center text-white font-bold text-xs shrink-0 mt-0.5">
+            ${video.avatarText}
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              ${video.title}
+            </h3>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">${video.channel}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              ${video.views} • ${video.date}
+            </p>
+          </div>
+        </div>
+      `;
+
+      // Hover preview playback
+      const previewVideo = card.querySelector("video");
+      card.addEventListener("mouseenter", () => {
+        previewVideo.play().catch(() => {});
+      });
+      card.addEventListener("mouseleave", () => {
+        previewVideo.pause();
+        previewVideo.currentTime = 0;
+      });
+
+      // Click / Tap to load into main video player
+      card.addEventListener("click", () => {
+        loadVideo(video, true, true);
+        showToast(`Now playing: ${video.title}`);
+      });
+
+      return card;
+    }
+
+    /**
+     * Render the 4 Sidebar Videos and 10 Bottom Grid Videos
+     */
+    function renderVideoLists(query = "") {
+      sidebarContainer.innerHTML = "";
+      bottomGridContainer.innerHTML = "";
+
+      const sidebarVideos = videoCatalog.filter(v => v.section === "sidebar");
+      const gridVideos = videoCatalog.filter(v => v.section === "grid");
+
+      // Render 4 right-side videos
+      sidebarVideos.forEach(video => {
+        sidebarContainer.appendChild(createSidebarCard(video));
+      });
+
+      // Filter the 10 bottom videos if user typed in search bar
+      const filteredGrid = gridVideos.filter(video => {
+        if (!query) return true;
+        return (
+          video.title.toLowerCase().includes(query) ||
+          video.channel.toLowerCase().includes(query) ||
+          video.category.toLowerCase().includes(query)
+        );
+      });
+
+      if (filteredGrid.length === 0) {
+        emptyState.classList.remove("hidden");
+        videoCountBadge.textContent = "0 Videos Found";
+      } else {
+        emptyState.classList.add("hidden");
+        videoCountBadge.textContent = `Showing ${filteredGrid.length} More Video${filteredGrid.length === 1 ? "" : "s"}`;
+        filteredGrid.forEach(video => {
+          bottomGridContainer.appendChild(createGridCard(video));
+        });
+      }
+    }
+
+    /**
+     * Autoplay Next Video when current video finishes
+     */
+    mainPlayer.addEventListener("ended", () => {
+      if (!autoplayEnabled) return;
+      const currentIndex = videoCatalog.findIndex(v => v.id === currentVideoId);
+      const nextIndex = (currentIndex + 1) % videoCatalog.length;
+      const nextVideo = videoCatalog[nextIndex];
+      loadVideo(nextVideo, true, false);
+      showToast(`Autoplaying next: ${nextVideo.title}`);
+    });
+
+    /**
+     * Search Bar Filtering
+     */
+    searchInput.addEventListener("input", (e) => {
+      const val = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", val.length === 0);
+      renderVideoLists(val.trim().toLowerCase());
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      resetFilter();
+    });
+
+    function resetFilter(e) {
+      if (e) e.preventDefault();
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderVideoLists("");
+    }
+
+    /**
+     * Interactive Subscribe, Like, Dislike, Share, Autoplay & Theme Toggles
+     */
+    const subscribeBtn = document.getElementById("subscribeBtn");
+    subscribeBtn.addEventListener("click", () => {
+      isSubscribed = !isSubscribed;
+      if (isSubscribed) {
+        subscribeBtn.textContent = "Subscribed ✓";
+        subscribeBtn.className = "ml-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-200 text-gray-900 dark:bg-zinc-800 dark:text-gray-100 transition-all cursor-pointer";
+        showToast(`Subscribed to ${mainChannelName.textContent}`);
+      } else {
+        subscribeBtn.textContent = "Subscribe";
+        subscribeBtn.className = "ml-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-900 text-white dark:bg-white dark:text-gray-900 hover:opacity-90 transition-all cursor-pointer";
+        showToast("Subscription removed");
+      }
+    });
+
+    function updateLikeDislikeUI() {
+      const likeIcon = document.getElementById("likeIcon");
+      const dislikeIcon = document.getElementById("dislikeIcon");
+      likeIcon.setAttribute("fill", isLiked ? "currentColor" : "none");
+      likeIcon.classList.toggle("text-blue-500", isLiked);
+      dislikeIcon.setAttribute("fill", isDisliked ? "currentColor" : "none");
+      dislikeIcon.classList.toggle("text-red-500", isDisliked);
+    }
+
+    document.getElementById("likeBtn").addEventListener("click", () => {
+      isLiked = !isLiked;
+      if (isLiked) isDisliked = false;
+      updateLikeDislikeUI();
+      if (isLiked) showToast("Added to Liked Videos");
+    });
+
+    document.getElementById("dislikeBtn").addEventListener("click", () => {
+      isDisliked = !isDisliked;
+      if (isDisliked) isLiked = false;
+      updateLikeDislikeUI();
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const dummyInput = document.createElement("input");
+      dummyInput.value = window.location.href;
+      document.body.appendChild(dummyInput);
+      dummyInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(dummyInput);
+      showToast("Video link copied to clipboard!");
+    });
+
+    document.getElementById("autoplayToggle").addEventListener("click", () => {
+      autoplayEnabled = !autoplayEnabled;
+      document.getElementById("autoplayLabel").textContent = autoplayEnabled ? "ON" : "OFF";
+      const dot = document.getElementById("autoplayDot");
+      dot.className = `w-2 h-2 rounded-full ${autoplayEnabled ? "bg-emerald-500" : "bg-gray-400"}`;
+      showToast(`Autoplay is now ${autoplayEnabled ? "ON" : "OFF"}`);
+    });
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      const isDark = document.documentElement.classList.contains("dark");
+      showToast(`Switched to ${isDark ? "Dark" : "Light"} theme`);
+    });
+
+    // Initialize Page on Load
+    window.addEventListener("DOMContentLoaded", () => {
+      loadVideo(videoCatalog[0], false, false);
+      renderVideoLists();
+    });
+  </script>
+</body>
+</html>
