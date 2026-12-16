@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML5 Studio Video Player</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Custom Range Slider for Volume */
+        input[type="range"].volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.28);
+            height: 4px;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].volume-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Scrubber hover expansion */
+        .scrubber-group:hover .scrubber-track {
+            height: 6px;
+        }
+        .scrubber-group:hover .scrubber-thumb {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        /* Spinner animation */
+        @keyframes spin-smooth {
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-smooth {
+            animation: spin-smooth 0.85s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700 min-h-screen py-5 sm:py-8 px-4 sm:px-6">
+
+    <!-- ===================================================================== -->
+    <!-- EDITABLE HTML PLAYLIST SOURCE (EDIT VIDEO src, poster, title & desc)  -->
+    <!-- Edit data-src="your-video.mp4", data-poster="thumb.jpg", <h3>, <p>    -->
+    <!-- directly in this HTML file.                                           -->
+    <!-- ===================================================================== -->
+    <div id="html-playlist-source" hidden>
+        <article class="video-entry"
+            data-id="vid-01"
+            data-category="Animation"
+            data-src="1.1.mp4"
+            data-poster="1.jpg">
+            <h3>Big Buck Bunny — Open Movie Showcase</h3>
+            <p>A large and lovable rabbit deals with three tiny bullies, led by a flying squirrel, who are determined to squelch his happiness.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-02"
+            data-category="Animation"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg">
+            <h3>Sintel — Blender Foundation Fantasy Short</h3>
+            <p>A lonely young woman, Sintel, helps and befriends a dragon whom she calls Scales, embarking on a perilous quest across snow-covered peaks.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-03"
+            data-category="Sci-Fi"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg">
+            <h3>Tears of Steel — Live Action & VFX Sci-Fi</h3>
+            <p>In a dystopian future Amsterdam, a group of warriors and scientists gather at the Oude Kerk to stage a crucial event from the past.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-04"
+            data-category="Animation"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg">
+            <h3>Elephants Dream — Surreal Mechanical World</h3>
+            <p>Two characters explore a capricious and seemingly infinite machine guided by Proog.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-05"
+            data-category="Demo Reel"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerBlazes.jpg">
+            <h3>For Bigger Blazes — High-Dynamic Cinema Clip</h3>
+            <p>High-contrast flame and dramatic lighting test clip ideal for checking display sharpness and color vibrance.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-06"
+            data-category="Nature & Travel"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerEscapes.jpg">
+            <h3>For Bigger Escape — Alpine Adventure Teaser</h3>
+            <p>Crisp mountain vistas and outdoor expedition footage captured in wide-angle high definition.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-07"
+            data-category="Lifestyle"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerFun.jpg">
+            <h3>For Bigger Fun — Urban & Studio Motion</h3>
+            <p>Energetic living room and social entertainment showcase highlighting smooth playback.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-08"
+            data-category="Automotive"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerJoyrides.jpg">
+            <h3>For Bigger Joyrides — Coastal Highway Drive</h3>
+            <p>Smooth tracking camera shots along scenic roads designed to evaluate motion clarity.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-09"
+            data-category="Demo Reel"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerMeltdowns.jpg">
+            <h3>For Bigger Meltdowns — Dramatic Visual Test</h3>
+            <p>Fast-paced commercial vignette testing audio synchronization and rapid scene transitions.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-10"
+            data-category="Automotive"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/SubaruOutbackOnStreetAndDirt.jpg">
+            <h3>Subaru Outback — On Street and Dirt</h3>
+            <p>All-terrain driving footage comparing paved urban streets with rugged backcountry dirt trails.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-11"
+            data-category="Automotive"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/VolkswagenGTIReview.jpg">
+            <h3>Volkswagen GTI — Track & Road Review</h3>
+            <p>Detailed automotive feature exploring handling dynamics, interior ergonomics, and acoustics.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-12"
+            data-category="Automotive"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/WeAreGoingOnBullrun.jpg">
+            <h3>We Are Going On Bullrun — Cross-Country Rally</h3>
+            <p>Behind-the-scenes documentary snippet capturing rally preparation and open-highway convoy cinematography.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-13"
+            data-category="Documentary"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/WhatCarCanYouGetForAGrand.jpg">
+            <h3>What Car Can You Get For A Grand — Documentary</h3>
+            <p>An entertaining look at budget motoring challenges, mechanical inspections, and real-world road tests.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-14"
+            data-category="Animation"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4#t=35"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg">
+            <h3>Big Buck Bunny — Forest Meadow Opening Act</h3>
+            <p>Chapter cue starting at the sunlit forest meadow sequence showcasing foliage rendering and character animation.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-15"
+            data-category="Sci-Fi"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4#t=240"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg">
+            <h3>Sintel — Mountain Temple & Dragon Flight</h3>
+            <p>Direct timestamp cue jumping straight to the rooftop training and aerial dragon flight sequences.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-16"
+            data-category="Sci-Fi"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4#t=180"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg">
+            <h3>Tears of Steel — Rooftop Dome Confrontation</h3>
+            <p>VFX compositing highlight featuring robotic exoskeletons, holographic interfaces, and atmospheric lighting.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-17"
+            data-category="Animation"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4#t=120"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg">
+            <h3>Elephants Dream — The Clockwork Bridge</h3>
+            <p>Surreal architectural geometry and intricate mechanical sound design in Blender’s pioneering open film.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-18"
+            data-category="Nature & Travel"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4#t=90"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/SubaruOutbackOnStreetAndDirt.jpg">
+            <h3>Alpine Ridge & Backcountry Trail Study</h3>
+            <p>Scenic landscape cinematography capturing natural daylight transitions across open terrain.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-19"
+            data-category="Demo Reel"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerEscapes.jpg">
+            <h3>Studio Calibration — Color & Motion Reference</h3>
+            <p>Quick reference clip for verifying skin tones, highlight roll-off, and smooth frame pacing.</p>
+        </article>
+
+        <article class="video-entry"
+            data-id="vid-20"
+            data-category="Lifestyle"
+            data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4"
+            data-poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ForBiggerFun.jpg">
+            <h3>Modern Workspace — Ambient Visual Loop</h3>
+            <p>Clean, bright lifestyle footage suited for studio monitor testing and ambient playback.</p>
+        </article>
+    </div>
+
+    <!-- Main Focused Single-Column Container (No Header, No Sidebar, No Footer) -->
+    <main id="app-container" class="max-w-4xl mx-auto space-y-5 transition-all duration-300">
+
+        <!-- ================================================================= -->
+        <!-- 1. UPGRADED HTML5 VIDEO PLAYER CARD                               -->
+        <!-- ================================================================= -->
+        <section id="player-wrapper" class="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden select-none">
+            <div id="video-viewport" class="relative w-full aspect-video bg-slate-950 group overflow-hidden flex items-center justify-center">
+
+                <!-- Native HTML5 Video Element (No autoplay; loads metadata & poster) -->
+                <video id="video-el"
+                    class="w-full h-full object-contain bg-black cursor-pointer"
+                    src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                    poster="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
+                    playsinline
+                    preload="metadata"></video>
+
+                <!-- Thumbnail Poster Preview Overlay (shown until user clicks Play) -->
+                <div id="poster-overlay" class="absolute inset-0 z-10 cursor-pointer bg-slate-950 transition-opacity duration-300">
+                    <img id="poster-preview-img"
+                        src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
+                        alt="Video Thumbnail"
+                        onerror="this.style.opacity='0'"
+                        class="w-full h-full object-cover opacity-90 transition-opacity duration-200">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent"></div>
+                </div>
+
+                <!-- Buffering / Loading Spinner Overlay -->
+                <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-950/40 backdrop-blur-[1px] flex items-center justify-center pointer-events-none z-20">
+                    <div class="w-11 h-11 rounded-full border-3 border-white/25 border-t-white animate-spin-smooth"></div>
+                </div>
+
+                <!-- Playback Error Overlay -->
+                <div id="error-overlay" class="hidden absolute inset-0 bg-slate-900/95 text-white flex flex-col items-center justify-center p-6 text-center z-30">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mb-3">
+                        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-semibold">Unable to Load Video Source</h3>
+                    <p id="error-message" class="text-xs text-slate-300 max-w-md mt-1">
+                        Verify that your video file path or URL (<code>data-src</code>) inside <code>#html-playlist-source</code> points to a valid MP4/WebM file.
+                    </p>
+                </div>
+
+                <!-- Center Big Play/Pause Ripple Button -->
+                <button id="center-play-btn" type="button" aria-label="Play or Pause"
+                    class="absolute z-20 w-16 h-16 rounded-full bg-white/95 hover:bg-white text-slate-900 shadow-xl flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95">
+                    <i id="center-play-icon" data-lucide="play" class="w-7 h-7 fill-current ml-0.5"></i>
+                </button>
+
+                <!-- Bottom Custom Studio Controls Overlay -->
+                <div id="controls-bar" class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent pt-10 pb-3 px-4 sm:px-5 transition-all duration-300 opacity-100">
+
+                    <!-- Interactive Seek / Scrubber Bar -->
+                    <div id="scrubber-container" class="scrubber-group relative w-full h-5 flex items-center cursor-pointer mb-1.5">
+                        <!-- Hover Timestamp Preview Tooltip -->
+                        <div id="hover-time-tooltip" class="hidden absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-slate-900/95 text-white text-[11px] font-medium shadow-md pointer-events-none border border-white/10">
+                            00:00
+                        </div>
+
+                        <!-- Background Track -->
+                        <div class="scrubber-track relative w-full h-1 bg-white/25 rounded-full overflow-hidden transition-all duration-150">
+                            <!-- Buffered Range -->
+                            <div id="buffered-bar" class="absolute inset-y-0 left-0 bg-white/35 rounded-full" style="width: 0%;"></div>
+                            <!-- Played Progress -->
+                            <div id="progress-bar" class="absolute inset-y-0 left-0 bg-indigo-500 rounded-full" style="width: 0%;"></div>
+                        </div>
+
+                        <!-- Scrubber Handle Thumb -->
+                        <div id="scrubber-thumb" class="scrubber-thumb absolute top-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-md border-2 border-indigo-500 opacity-0 transition-all duration-150 pointer-events-none" style="left: 0%; transform: translate(-50%, -50%) scale(0.75);"></div>
+                    </div>
+
+                    <!-- Controls Row -->
+                    <div class="flex items-center justify-between gap-2 text-white">
+                        <!-- Left Controls: Play/Pause, Prev/Next, Volume, Time -->
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <button id="bottom-play-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Play / Pause (Space)">
+                                <i id="bottom-play-icon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            </button>
+
+                            <button id="prev-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Previous Video (Left Arrow)">
+                                <i data-lucide="skip-back" class="w-4 h-4"></i>
+                            </button>
+
+                            <button id="next-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Next Video (Right Arrow)">
+                                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Volume Toggle + Slider -->
+                            <div class="flex items-center gap-1.5 group/vol">
+                                <button id="mute-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Mute / Unmute (M)">
+                                    <i id="volume-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
+                                <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="1"
+                                    class="volume-slider w-14 sm:w-20 cursor-pointer">
+                            </div>
+
+                            <!-- Time Readout -->
+                            <div class="text-[11px] sm:text-xs font-medium tabular-nums text-slate-200 pl-1">
+                                <span id="current-time-text">00:00</span>
+                                <span class="text-slate-400 mx-0.5">/</span>
+                                <span id="duration-time-text">00:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Right Controls: Speed, Theater Mode, PiP, Fullscreen -->
+                        <div class="flex items-center gap-1 sm:gap-2">
+                            <!-- Playback Speed Selector -->
+                            <button id="speed-btn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors tabular-nums" title="Playback Speed">
+                                1x
+                            </button>
+
+                            <!-- Theater / Wide Mode Toggle -->
+                            <button id="theater-btn" type="button" class="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Wide Mode (T)">
+                                <i id="theater-icon" data-lucide="rectangle-horizontal" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Picture-in-Picture -->
+                            <button id="pip-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Picture-in-Picture">
+                                <i data-lucide="picture-in-picture-2" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Fullscreen Toggle -->
+                            <button id="fullscreen-btn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Fullscreen (F)">
+                                <i id="fullscreen-icon" data-lucide="maximize" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 2. MINIMAL TITLE & NEXT / PREVIOUS NAVIGATION STRIP               -->
+        <!-- ================================================================= -->
+        <section class="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <!-- Video Title & Description -->
+                <div class="space-y-1.5 flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span id="playlist-position-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 tabular-nums">
+                            1 / 20
+                        </span>
+                        <span id="video-category-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                            Animation
+                        </span>
+                    </div>
+                    <h1 id="video-title-display" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
+                        Big Buck Bunny — Open Movie Showcase
+                    </h1>
+                    <p id="video-notes-display" class="text-sm text-slate-600 leading-relaxed">
+                        A large and lovable rabbit deals with three tiny bullies, led by a flying squirrel, who are determined to squelch his happiness.
+                    </p>
+                </div>
+
+                <!-- Previous & Next Controls -->
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button id="strip-prev-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 transition-colors" title="Previous Video (Left Arrow)">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span>Previous</span>
+                    </button>
+
+                    <button id="strip-next-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 transition-colors" title="Next Video (Right Arrow)">
+                        <span>Next</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 3. COMMENTS SECTION (PER-VIDEO THREAD)                            -->
+        <!-- ================================================================= -->
+        <section class="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm p-5 sm:p-6 space-y-5">
+            <!-- Section Heading -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-square" class="w-4 h-4 text-indigo-600"></i>
+                    <h2 class="text-base font-bold text-slate-900">Comments</h2>
+                    <span id="comments-count-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">
+                        2
+                    </span>
+                </div>
+            </div>
+
+            <!-- Add Comment Form -->
+            <form id="comment-form" class="space-y-3 bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="sm:w-48 shrink-0">
+                        <label for="comment-author" class="sr-only">Your Name</label>
+                        <input id="comment-author" type="text" value="Viewer" placeholder="Your Name" required
+                            class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-800 font-medium placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15">
+                    </div>
+                    <div class="flex-1">
+                        <label for="comment-body" class="sr-only">Write a comment</label>
+                        <textarea id="comment-body" rows="2" placeholder="Write a comment or timestamp note for this video..." required
+                            class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 resize-none"></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-xs transition-colors">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        <span>Post Comment</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Comments List -->
+            <div id="comments-list" class="divide-y divide-slate-100">
+                <!-- Rendered dynamically for the active video -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Feedback Pill -->
+    <div id="toast-pill" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-text">Saved</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: PARSES #html-playlist-source & CONTROLS PLAYER            -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * Reads the editable <article class="video-entry"> tags directly from
+         * #html-playlist-source in the HTML body so any edits made to data-src,
+         * data-poster, <h3> title, or <p> description in HTML take effect immediately.
+         */
+        function readPlaylistFromHtmlDom() {
+            const entries = document.querySelectorAll('#html-playlist-source .video-entry');
+            return Array.from(entries).map((el, idx) => {
+                const headingEl = el.querySelector('h3');
+                const descEl = el.querySelector('p');
+                return {
+                    id: el.dataset.id || `vid-${String(idx + 1).padStart(2, '0')}`,
+                    title: (headingEl ? headingEl.textContent.trim() : el.dataset.title) || `Video #${idx + 1}`,
+                    category: el.dataset.category || 'Video',
+                    src: el.dataset.src || '',
+                    poster: el.dataset.poster || '',
+                    description: (descEl ? descEl.textContent.trim() : el.dataset.description) || ''
+                };
+            });
+        }
+
+        // Default realistic starter comments per video
+        const DEFAULT_COMMENTS = {
+            'vid-01': [
+                { id: 'c-101', author: 'Alex Rivera', text: 'The lighting and fur shading in the opening meadow scene still hold up remarkably well.', timestamp: '2 hours ago' },
+                { id: 'c-102', author: 'Maya Lin', text: 'Smooth 60fps playback and crisp audio sync on this stream.', timestamp: 'Yesterday' }
+            ],
+            'vid-02': [
+                { id: 'c-103', author: 'Jordan Vance', text: 'The orchestral score paired with the snowstorm cinematography at 04:00 is unforgettable.', timestamp: '3 days ago' }
+            ],
+            'vid-03': [
+                { id: 'c-104', author: 'Samira Patel', text: 'Great live-action compositing reference for testing shadow contrast.', timestamp: '5 days ago' }
+            ]
+        };
+
+        const COMMENTS_STORAGE_KEY = 'studio_player_only_comments_v4';
+        const AUTHOR_STORAGE_KEY = 'studio_player_author_name_v4';
+
+        // State
+        let playlist = [];
+        let commentsByVideo = {};
+        let currentIndex = 0;
+        let isDraggingScrubber = false;
+        let isTheaterMode = false;
+        let editingCommentId = null;
+        const playbackSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+        let speedIndex = 2; // 1x
+
+        // Mobile auto-hide controls state
+        let mobileControlsHideTimer = null;
+        let mobileControlsHidden = false;
+        let toastTimer = null;
+
+        // DOM References
+        const videoEl = document.getElementById('video-el');
+        const viewportEl = document.getElementById('video-viewport');
+        const controlsBar = document.getElementById('controls-bar');
+        const posterOverlay = document.getElementById('poster-overlay');
+        const posterPreviewImg = document.getElementById('poster-preview-img');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const errorOverlay = document.getElementById('error-overlay');
+        const errorMessage = document.getElementById('error-message');
+        const centerPlayBtn = document.getElementById('center-play-btn');
+        const centerPlayIcon = document.getElementById('center-play-icon');
+        const bottomPlayIcon = document.getElementById('bottom-play-icon');
+        const scrubberContainer = document.getElementById('scrubber-container');
+        const progressBar = document.getElementById('progress-bar');
+        const bufferedBar = document.getElementById('buffered-bar');
+        const scrubberThumb = document.getElementById('scrubber-thumb');
+        const hoverTooltip = document.getElementById('hover-time-tooltip');
+        const currentTimeText = document.getElementById('current-time-text');
+        const durationTimeText = document.getElementById('duration-time-text');
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+        const speedBtn = document.getElementById('speed-btn');
+        const playlistPositionBadge = document.getElementById('playlist-position-badge');
+        const videoCategoryPill = document.getElementById('video-category-pill');
+        const videoTitleDisplay = document.getElementById('video-title-display');
+        const videoNotesDisplay = document.getElementById('video-notes-display');
+        const commentForm = document.getElementById('comment-form');
+        const commentAuthorInput = document.getElementById('comment-author');
+        const commentBodyInput = document.getElementById('comment-body');
+        const commentsCountBadge = document.getElementById('comments-count-badge');
+        const commentsListEl = document.getElementById('comments-list');
+        const appContainer = document.getElementById('app-container');
+        const toastPill = document.getElementById('toast-pill');
+        const toastText = document.getElementById('toast-text');
+
+        // =====================================================================
+        // STORAGE & HELPERS
+        // =====================================================================
+        function loadCommentsFromStorage() {
+            try {
+                const raw = localStorage.getItem(COMMENTS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        return parsed;
+                    }
+                }
+            } catch (err) {
+                console.warn('Unable to read comments from localStorage:', err);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_COMMENTS));
+        }
+
+        function saveCommentsToStorage() {
+            try {
+                localStorage.setItem(COMMENTS_STORAGE_KEY, JSON.stringify(commentsByVideo));
+            } catch (err) {
+                console.warn('Unable to save comments to localStorage:', err);
+            }
+        }
+
+        function showToast(message) {
+            if (!toastPill || !toastText) return;
+            toastText.textContent = message;
+            toastPill.classList.remove('opacity-0', 'translate-y-2');
+            toastPill.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastPill.classList.remove('opacity-100', 'translate-y-0');
+                toastPill.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        function formatTime(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+            const totalSecs = Math.floor(seconds);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            if (hrs > 0) {
+                return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str == null ? '' : String(str);
+            return div.innerHTML;
+        }
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        // =====================================================================
+        // MOBILE AUTO-HIDE CONTROLS LOGIC
+        // =====================================================================
+        function isMobileView() {
+            return window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        }
+
+        function setControlsVisibility(visible) {
+            mobileControlsHidden = !visible;
+            if (visible) {
+                controlsBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+                controlsBar.classList.add('opacity-100');
+                if (!videoEl.paused && !videoEl.ended) {
+                    centerPlayBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-90');
+                }
+            } else {
+                controlsBar.classList.remove('opacity-100');
+                controlsBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+                centerPlayBtn.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+            }
+        }
+
+        function scheduleMobileControlsHide() {
+            clearTimeout(mobileControlsHideTimer);
+            if (!isMobileView() || videoEl.paused || videoEl.ended || isDraggingScrubber) {
+                setControlsVisibility(true);
+                return;
+            }
+            mobileControlsHideTimer = setTimeout(() => {
+                if (isMobileView() && !videoEl.paused && !videoEl.ended && !isDraggingScrubber) {
+                    setControlsVisibility(false);
+                }
+            }, 2200);
+        }
+
+        function handleViewportTap(e) {
+            if (e.target.closest('#controls-bar') || e.target.closest('#center-play-btn')) {
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    setControlsVisibility(true);
+                    scheduleMobileControlsHide();
+                }
+                return;
+            }
+
+            if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                e.preventDefault();
+                if (mobileControlsHidden) {
+                    setControlsVisibility(true);
+                    scheduleMobileControlsHide();
+                } else {
+                    clearTimeout(mobileControlsHideTimer);
+                    setControlsVisibility(false);
+                }
+                return;
+            }
+
+            togglePlayPause();
+        }
+
+        // =====================================================================
+        // PLAYLIST LOADING & SINGLE-VIDEO PLAYBACK
+        // =====================================================================
+        function loadVideo(index, autoPlay = false) {
+            if (!playlist.length) return;
+            currentIndex = ((index % playlist.length) + playlist.length) % playlist.length;
+            const item = playlist[currentIndex];
+
+            // Pause any active playback and reset overlays
+            videoEl.pause();
+            errorOverlay.classList.add('hidden');
+            loadingOverlay.classList.add('hidden');
+
+            // Apply video source & thumbnail poster (never auto-playing unless explicitly requested)
+            videoEl.autoplay = false;
+            videoEl.poster = item.poster || '';
+            videoEl.src = item.src || '';
+            videoEl.load();
+            videoEl.playbackRate = playbackSpeeds[speedIndex];
+
+            // Update thumbnail poster overlay
+            if (item.poster) {
+                posterPreviewImg.src = item.poster;
+                posterPreviewImg.style.opacity = '0.9';
+            } else {
+                posterPreviewImg.removeAttribute('src');
+                posterPreviewImg.style.opacity = '0';
+            }
+            posterOverlay.classList.remove('opacity-0', 'pointer-events-none');
+
+            // Reset scrubber & time displays
+            progressBar.style.width = '0%';
+            bufferedBar.style.width = '0%';
+            scrubberThumb.style.left = '0%';
+            currentTimeText.textContent = '00:00';
+            durationTimeText.textContent = '00:00';
+
+            // Update metadata UI
+            playlistPositionBadge.textContent = `${currentIndex + 1} / ${playlist.length}`;
+            videoCategoryPill.textContent = item.category || 'Video';
+            videoTitleDisplay.textContent = item.title;
+            videoNotesDisplay.textContent = item.description;
+            document.title = `${item.title} — HTML5 Studio Video Player`;
+
+            // Render comments for this video
+            editingCommentId = null;
+            renderComments();
+
+            // Keep controls visible when paused/loaded
+            clearTimeout(mobileControlsHideTimer);
+            setControlsVisibility(true);
+            updatePlayIcons(false);
+
+            if (autoPlay && item.src) {
+                posterOverlay.classList.add('opacity-0', 'pointer-events-none');
+                videoEl.play().catch(() => {
+                    posterOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                    updatePlayIcons(false);
+                });
+            }
+        }
+
+        function togglePlayPause() {
+            if (!playlist.length) return;
+            const currentItem = playlist[currentIndex];
+            if (!currentItem || !currentItem.src) {
+                errorMessage.innerHTML = 'No video source (<code>data-src</code>) is set for this item in <code>#html-playlist-source</code>.';
+                errorOverlay.classList.remove('hidden');
+                return;
+            }
+
+            if (videoEl.paused || videoEl.ended) {
+                errorOverlay.classList.add('hidden');
+                posterOverlay.classList.add('opacity-0', 'pointer-events-none');
+                videoEl.play().catch((err) => {
+                    console.warn('Playback error:', err);
+                    errorMessage.innerHTML = 'Unable to play this video source. Check that <code>data-src</code> points to a valid supported video file.';
+                    errorOverlay.classList.remove('hidden');
+                });
+            } else {
+                videoEl.pause();
+            }
+        }
+
+        // Switch to Previous video without auto-playing (waits for user to click Play)
+        function playPrevious() {
+            if (!playlist.length) return;
+            loadVideo(currentIndex - 1, false);
+        }
+
+        // Switch to Next video without auto-playing (waits for user to click Play)
+        function playNext() {
+            if (!playlist.length) return;
+            loadVideo(currentIndex + 1, false);
+        }
+
+        function updatePlayIcons(isPlaying) {
+            centerPlayIcon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+            bottomPlayIcon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+            if (isPlaying) {
+                centerPlayBtn.classList.add('opacity-0', 'group-hover:opacity-100');
+            } else {
+                centerPlayBtn.classList.remove('opacity-0', 'pointer-events-none', 'scale-90');
+            }
+            refreshIcons();
+        }
+
+        // =====================================================================
+        // SCRUBBER, VOLUME, SPEED, THEATER MODE, PIP & FULLSCREEN
+        // =====================================================================
+        function updateBufferedBar() {
+            if (!videoEl.duration || !Number.isFinite(videoEl.duration) || videoEl.buffered.length === 0) {
+                bufferedBar.style.width = '0%';
+                return;
+            }
+            const end = videoEl.buffered.end(videoEl.buffered.length - 1);
+            const pct = Math.min(100, Math.max(0, (end / videoEl.duration) * 100));
+            bufferedBar.style.width = `${pct}%`;
+        }
+
+        function updateProgressUI() {
+            if (!videoEl.duration || !Number.isFinite(videoEl.duration)) return;
+            const pct = Math.min(100, Math.max(0, (videoEl.currentTime / videoEl.duration) * 100));
+            progressBar.style.width = `${pct}%`;
+            scrubberThumb.style.left = `${pct}%`;
+            currentTimeText.textContent = formatTime(videoEl.currentTime);
+            durationTimeText.textContent = formatTime(videoEl.duration);
+        }
+
+        function applyScrubPosition(clientX) {
+            if (!videoEl.duration || !Number.isFinite(videoEl.duration)) return;
+            const rect = scrubberContainer.getBoundingClientRect();
+            if (!rect.width) return;
+            const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+            videoEl.currentTime = ratio * videoEl.duration;
+            progressBar.style.width = `${ratio * 100}%`;
+            scrubberThumb.style.left = `${ratio * 100}%`;
+            currentTimeText.textContent = formatTime(videoEl.currentTime);
+        }
+
+        function endScrub() {
+            if (isDraggingScrubber) {
+                isDraggingScrubber = false;
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    scheduleMobileControlsHide();
+                }
+            }
+        }
+
+        function setVolume(val) {
+            const numericVol = Math.min(1, Math.max(0, parseFloat(val) || 0));
+            videoEl.volume = numericVol;
+            videoEl.muted = numericVol === 0;
+            volumeSlider.value = numericVol;
+            updateVolumeIcon();
+        }
+
+        function toggleMute() {
+            videoEl.muted = !videoEl.muted;
+            if (!videoEl.muted && videoEl.volume === 0) {
+                videoEl.volume = 0.7;
+                volumeSlider.value = 0.7;
+            }
+            updateVolumeIcon();
+        }
+
+        function updateVolumeIcon() {
+            let iconName = 'volume-2';
+            if (videoEl.muted || videoEl.volume === 0) {
+                iconName = 'volume-x';
+            } else if (videoEl.volume < 0.5) {
+                iconName = 'volume-1';
+            }
+            volumeIcon.setAttribute('data-lucide', iconName);
+            refreshIcons();
+        }
+
+        function cyclePlaybackSpeed() {
+            speedIndex = (speedIndex + 1) % playbackSpeeds.length;
+            const rate = playbackSpeeds[speedIndex];
+            videoEl.playbackRate = rate;
+            speedBtn.textContent = `${rate}x`;
+            showToast(`Speed: ${rate}x`);
+        }
+
+        function toggleTheaterMode() {
+            isTheaterMode = !isTheaterMode;
+            if (isTheaterMode) {
+                appContainer.classList.remove('max-w-4xl');
+                appContainer.classList.add('max-w-6xl');
+                showToast('Wide mode enabled');
+            } else {
+                appContainer.classList.remove('max-w-6xl');
+                appContainer.classList.add('max-w-4xl');
+                showToast('Standard width');
+            }
+        }
+
+        async function togglePiP() {
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else if (document.pictureInPictureEnabled && typeof videoEl.requestPictureInPicture === 'function') {
+                    await videoEl.requestPictureInPicture();
+                } else {
+                    showToast('Picture-in-Picture not supported');
+                }
+            } catch (err) {
+                console.warn('PiP error:', err);
+                showToast('Unable to toggle Picture-in-Picture');
+            }
+        }
+
+        async function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (viewportEl.requestFullscreen) {
+                        await viewportEl.requestFullscreen();
+                    } else if (viewportEl.webkitRequestFullscreen) {
+                        await viewportEl.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        await document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {
+                console.warn('Fullscreen error:', err);
+                showToast('Unable to toggle fullscreen');
+            }
+        }
+
+        // =====================================================================
+        // PER-VIDEO COMMENTS (ADD, EDIT, DELETE)
+        // =====================================================================
+        function getCurrentVideoComments() {
+            const item = playlist[currentIndex];
+            if (!item) return [];
+            if (!Array.isArray(commentsByVideo[item.id])) {
+                commentsByVideo[item.id] = [];
+            }
+            return commentsByVideo[item.id];
+        }
+
+        function handleAddComment(event) {
+            event.preventDefault();
+            const item = playlist[currentIndex];
+            if (!item) return;
+
+            const author = (commentAuthorInput.value || '').trim() || 'Viewer';
+            const text = (commentBodyInput.value || '').trim();
+            if (!text) return;
+
+            try {
+                localStorage.setItem(AUTHOR_STORAGE_KEY, author);
+            } catch (_) {}
+
+            const list = getCurrentVideoComments();
+            list.unshift({
+                id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                author,
+                text,
+                timestamp: 'Just now'
+            });
+
+            saveCommentsToStorage();
+            commentBodyInput.value = '';
+            editingCommentId = null;
+            renderComments();
+            showToast('Comment posted');
+        }
+
+        function startEditComment(commentId) {
+            editingCommentId = commentId;
+            renderComments();
+            const input = document.getElementById(`edit-comment-input-${commentId}`);
+            if (input) input.focus();
+        }
+
+        function cancelEditComment() {
+            editingCommentId = null;
+            renderComments();
+        }
+
+        function saveEditedComment(commentId) {
+            const textarea = document.getElementById(`edit-comment-input-${commentId}`);
+            if (!textarea) return;
+            const updatedText = textarea.value.trim();
+            if (!updatedText) return;
+
+            const list = getCurrentVideoComments();
+            const target = list.find((c) => c.id === commentId);
+            if (target) {
+                target.text = updatedText;
+                target.timestamp = `${target.timestamp.replace(/\s*\(edited\)$/i, '')} (edited)`;
+                saveCommentsToStorage();
+            }
+            editingCommentId = null;
+            renderComments();
+            showToast('Comment updated');
+        }
+
+        function deleteComment(commentId) {
+            const item = playlist[currentIndex];
+            if (!item) return;
+            commentsByVideo[item.id] = getCurrentVideoComments().filter((c) => c.id !== commentId);
+            if (editingCommentId === commentId) {
+                editingCommentId = null;
+            }
+            saveCommentsToStorage();
+            renderComments();
+            showToast('Comment deleted');
+        }
+
+        function renderComments() {
+            const list = getCurrentVideoComments();
+            commentsCountBadge.textContent = String(list.length);
+
+            if (!list.length) {
+                commentsListEl.innerHTML = `
+                    <div class="py-8 text-center text-sm text-slate-400">
+                        No comments yet for this video. Share a note or observation above.
+                    </div>
+                `;
+                return;
+            }
+
+            commentsListEl.innerHTML = list.map((comment) => {
+                const initial = (comment.author || 'V').trim().charAt(0).toUpperCase() || 'V';
+                if (editingCommentId === comment.id) {
+                    return `
+                        <div class="py-4 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-800">${escapeHtml(comment.author)}</span>
+                                <span class="text-[11px] text-slate-400">${escapeHtml(comment.timestamp)}</span>
+                            </div>
+                            <textarea id="edit-comment-input-${escapeHtml(comment.id)}" rows="2"
+                                class="w-full px-3 py-2 text-sm bg-slate-50 border border-indigo-300 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none">${escapeHtml(comment.text)}</textarea>
+                            <div class="flex justify-end gap-2">
+                                <button type="button" data-action="cancel-edit" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                                    Cancel
+                                </button>
+                                <button type="button" data-action="save-edit" data-comment-id="${escapeHtml(comment.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
+                                    Save
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="py-4 flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            ${escapeHtml(initial)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${escapeHtml(comment.author)}</span>
+                                    <span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(comment.timestamp)}</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" data-action="edit-comment" data-comment-id="${escapeHtml(comment.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Comment">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" data-action="delete-comment" data-comment-id="${escapeHtml(comment.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete Comment">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-1 whitespace-pre-line break-words leading-relaxed">${escapeHtml(comment.text)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            refreshIcons();
+        }
+
+        // =====================================================================
+        // PLAYER EVENTS, UI BINDINGS & KEYBOARD SHORTCUTS
+        // =====================================================================
+        function bindPlayerEvents() {
+            // Viewport & control button bindings
+            videoEl.addEventListener('click', handleViewportTap);
+            posterOverlay.addEventListener('click', handleViewportTap);
+            centerPlayBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePlayPause();
+            });
+
+            document.getElementById('bottom-play-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePlayPause();
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    scheduleMobileControlsHide();
+                }
+            });
+
+            document.getElementById('prev-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                playPrevious();
+            });
+            document.getElementById('next-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                playNext();
+            });
+            document.getElementById('strip-prev-btn').addEventListener('click', playPrevious);
+            document.getElementById('strip-next-btn').addEventListener('click', playNext);
+
+            document.getElementById('mute-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleMute();
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    scheduleMobileControlsHide();
+                }
+            });
+
+            volumeSlider.addEventListener('input', (e) => {
+                setVolume(e.target.value);
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    scheduleMobileControlsHide();
+                }
+            });
+
+            speedBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cyclePlaybackSpeed();
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    scheduleMobileControlsHide();
+                }
+            });
+
+            document.getElementById('theater-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTheaterMode();
+            });
+
+            document.getElementById('pip-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePiP();
+            });
+
+            document.getElementById('fullscreen-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFullscreen();
+            });
+
+            // Comment form & delegated actions
+            commentForm.addEventListener('submit', handleAddComment);
+            commentsListEl.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('button[data-action]');
+                if (!actionBtn) return;
+                const action = actionBtn.dataset.action;
+                const commentId = actionBtn.dataset.commentId;
+                if (action === 'edit-comment' && commentId) {
+                    startEditComment(commentId);
+                } else if (action === 'delete-comment' && commentId) {
+                    deleteComment(commentId);
+                } else if (action === 'cancel-edit') {
+                    cancelEditComment();
+                } else if (action === 'save-edit' && commentId) {
+                    saveEditedComment(commentId);
+                }
+            });
+
+            controlsBar.addEventListener('touchstart', () => {
+                if (isMobileView() && !videoEl.paused && !videoEl.ended) {
+                    setControlsVisibility(true);
+                    scheduleMobileControlsHide();
+                }
+            }, { passive: true });
+
+            window.addEventListener('resize', () => {
+                if (!isMobileView() || videoEl.paused || videoEl.ended) {
+                    clearTimeout(mobileControlsHideTimer);
+                    setControlsVisibility(true);
+                }
+            });
+
+            videoEl.addEventListener('play', () => {
+                errorOverlay.classList.add('hidden');
+                posterOverlay.classList.add('opacity-0', 'pointer-events-none');
+                updatePlayIcons(true);
+                if (isMobileView()) {
+                    setControlsVisibility(true);
+                    scheduleMobileControlsHide();
+                }
+            });
+
+            videoEl.addEventListener('pause', () => {
+                loadingOverlay.classList.add('hidden');
+                clearTimeout(mobileControlsHideTimer);
+                setControlsVisibility(true);
+                updatePlayIcons(false);
+            });
+
+            videoEl.addEventListener('waiting', () => {
+                if (!videoEl.paused) {
+                    loadingOverlay.classList.remove('hidden');
+                }
+            });
+
+            videoEl.addEventListener('canplay', () => {
+                loadingOverlay.classList.add('hidden');
+            });
+
+            videoEl.addEventListener('loadedmetadata', () => {
+                durationTimeText.textContent = formatTime(videoEl.duration);
+                updateBufferedBar();
+            });
+
+            videoEl.addEventListener('progress', updateBufferedBar);
+            videoEl.addEventListener('timeupdate', () => {
+                if (!isDraggingScrubber) {
+                    updateProgressUI();
+                }
+            });
+
+            videoEl.addEventListener('error', () => {
+                loadingOverlay.classList.add('hidden');
+                errorMessage.innerHTML = 'Unable to load video stream. Verify <code>data-src</code> in <code>#html-playlist-source</code>.';
+                errorOverlay.classList.remove('hidden');
+                clearTimeout(mobileControlsHideTimer);
+                setControlsVisibility(true);
+                updatePlayIcons(false);
+            });
+
+            // Play only ONE video: when finished, stop and reset to paused state
+            videoEl.addEventListener('ended', () => {
+                loadingOverlay.classList.add('hidden');
+                clearTimeout(mobileControlsHideTimer);
+                setControlsVisibility(true);
+                videoEl.pause();
+                updatePlayIcons(false);
+            });
+
+            // Scrubber Dragging & Hover Preview
+            scrubberContainer.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                isDraggingScrubber = true;
+                applyScrubPosition(e.clientX);
+            });
+
+            scrubberContainer.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                isDraggingScrubber = true;
+                if (e.touches && e.touches[0]) {
+                    applyScrubPosition(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isDraggingScrubber) {
+                    applyScrubPosition(e.clientX);
+                }
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (isDraggingScrubber && e.touches && e.touches[0]) {
+                    applyScrubPosition(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            window.addEventListener('mouseup', endScrub);
+            window.addEventListener('touchend', endScrub);
+
+            scrubberContainer.addEventListener('mousemove', (e) => {
+                if (!videoEl.duration || !Number.isFinite(videoEl.duration)) return;
+                const rect = scrubberContainer.getBoundingClientRect();
+                if (!rect.width) return;
+                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                hoverTooltip.textContent = formatTime(ratio * videoEl.duration);
+                hoverTooltip.style.left = `${ratio * 100}%`;
+                hoverTooltip.classList.remove('hidden');
+            });
+
+            scrubberContainer.addEventListener('mouseleave', () => {
+                hoverTooltip.classList.add('hidden');
+            });
+
+            // Keyboard Shortcuts (ignored when typing in inputs or textareas)
+            window.addEventListener('keydown', (e) => {
+                const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) {
+                    return;
+                }
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePlayPause();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    playPrevious();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    playNext();
+                } else if (e.key === 'm' || e.key === 'M') {
+                    e.preventDefault();
+                    toggleMute();
+                } else if (e.key === 't' || e.key === 'T') {
+                    e.preventDefault();
+                    toggleTheaterMode();
+                } else if (e.key === 'f' || e.key === 'F') {
+                    e.preventDefault();
+                    toggleFullscreen();
+                }
+            });
+        }
+
+        // Initialize on Load (Never auto-plays)
+        window.addEventListener('DOMContentLoaded', () => {
+            playlist = readPlaylistFromHtmlDom();
+            commentsByVideo = loadCommentsFromStorage();
+
+            try {
+                const savedAuthor = localStorage.getItem(AUTHOR_STORAGE_KEY);
+                if (savedAuthor && commentAuthorInput) {
+                    commentAuthorInput.value = savedAuthor;
+                }
+            } catch (_) {}
+
+            bindPlayerEvents();
+            loadVideo(0, false);
+            refreshIcons();
+        });
+    </script>
+</body>
+</html>
